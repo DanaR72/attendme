@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>حضوري – سجل حضوري</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>سجل حضوري</h1>
+            <p>سجل حضورك ونسبة الغياب في كل مقرر دراسي.</p>
+        </div>
+    </div>
+    <div id="pageError" class="alert"></div>
+    <div id="courses" class="grid grid-2"></div>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    const me = API.guard("STUDENT", "/student/attendance.html");
+    const { el } = API;
+
+    async function load() {
+        try {
+            const courses = await API.request("/api/me/attendance");
+            const box = document.getElementById("courses");
+            box.replaceChildren();
+            if (courses.length === 0) {
+                box.appendChild(el("div", { class: "card empty" }, el("h3", {}, "أنت غير مسجل في أي شعبة حتى الآن.")));
+                return;
+            }
+            courses.forEach(c => box.appendChild(courseCard(c)));
+        } catch (err) {
+            API.showMessage("pageError", err.message);
+        }
+    }
+
+    function courseCard(c) {
+        const ratio = c.absenceLimitPct > 0 ? Math.min(100, (c.absencePct / c.absenceLimitPct) * 100) : 0;
+        const level = c.absencePct >= c.absenceLimitPct ? "danger" : (c.warning ? "warn" : "");
+        const header = el("div", { style: "display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap" },
+            el("div", {},
+                el("div", { class: "course-code" }, c.courseCode + " · شعبة " + c.sectionNo),
+                el("h2", {}, c.courseTitle),
+                el("p", { class: "sub" }, c.instructorName)),
+            c.warning ? el("span", { class: "badge warning" }, "⚠ قريب من حد الغياب") : el("span", { class: "badge present" }, "وضع منتظم"));
+
+        const rows = c.sessions.map(s => el("tr", {},
+            el("td", {}, API.fmtDate(s.date)),
+            el("td", {}, API.badge(s.status))));
+        const history = el("details", {},
+            el("summary", {}, "عرض الجلسات (" + c.sessions.length + ")"),
+            el("div", { class: "table-wrap mt" },
+                el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "التاريخ"), el("th", {}, "الحالة"))),
+                    el("tbody", {}, rows))));
+
+        return el("div", { class: "card" }, header,
+            el("div", { class: "counts" },
+                el("div", { class: "count-pill present" }, el("span", { class: "n" }, c.present), el("span", { class: "t" }, "حاضر")),
+                el("div", { class: "count-pill late" }, el("span", { class: "n" }, c.late), el("span", { class: "t" }, "متأخر")),
+                el("div", { class: "count-pill absent" }, el("span", { class: "n" }, c.absent), el("span", { class: "t" }, "غائب"))),
+            el("div", { class: "progress-label" },
+                el("span", {}, "نسبة الغياب: ", el("strong", {}, c.absencePct + "%")),
+                el("span", {}, "الحد المسموح: " + c.absenceLimitPct + "%")),
+            el("div", { class: "progress " + level }, el("span", { style: "width:" + ratio + "%" })),
+            c.warning ? el("div", { class: "alert error" },
+                "تنبيه: اقتربت نسبة غيابك من الحد المسموح به (" + c.absenceLimitPct + "%). يرجى الالتزام بحضور المحاضرات القادمة.") : null,
+            history);
+    }
+
+    if (me) load();
+</script>
+</body>
+</html>

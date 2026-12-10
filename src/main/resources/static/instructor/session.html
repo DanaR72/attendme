@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>حضوري – جلسة الحضور</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <div class="course-code" id="courseLabel"></div>
+            <h1 id="courseTitle">جلسة الحضور</h1>
+            <p id="sessionInfo"></p>
+        </div>
+        <div>
+            <span id="sessionStatus" class="badge"></span>
+        </div>
+    </div>
+    <div id="pageError" class="alert"></div>
+
+    <div class="grid" style="grid-template-columns: minmax(280px, 1fr) 2fr; align-items:start" id="layout">
+        <div class="grid">
+            <div class="code-box" id="codeBox">
+                <div class="label">رمز الجلسة</div>
+                <div class="code-digits" id="sessionCode">------</div>
+                <div class="timer"><span class="live-dot"></span><span id="timer">مفتوحة</span></div>
+            </div>
+            <div class="card stat">
+                <div class="label">المسجلون حضورهم</div>
+                <div class="value" id="checkedCount">0 / 0</div>
+                <div class="counts">
+                    <div class="count-pill present"><span class="n" id="nPresent">0</span><span class="t">حاضر</span></div>
+                    <div class="count-pill late"><span class="n" id="nLate">0</span><span class="t">متأخر</span></div>
+                    <div class="count-pill absent"><span class="n" id="nAbsent">0</span><span class="t">غائب</span></div>
+                </div>
+            </div>
+            <button class="btn danger big block" id="closeBtn" type="button">إغلاق الجلسة</button>
+            <a class="btn secondary block hidden" id="backBtn" href="/instructor/sections.html">العودة إلى شعبي الدراسية</a>
+        </div>
+
+        <div class="card">
+            <h3 id="listTitle">الحضور المباشر</h3>
+            <div class="table-wrap">
+                <table id="attTable">
+                    <thead><tr><th>الطالب</th><th>الرقم الجامعي</th><th>الحالة</th><th>وقت التسجيل</th></tr></thead>
+                    <tbody id="attBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    const me = API.guard("INSTRUCTOR", "/instructor/sections.html");
+    const { el } = API;
+    const sessionId = new URLSearchParams(window.location.search).get("id");
+    let refreshTimer = null;
+    let clockTimer = null;
+    let openedAt = null;
+
+    async function load() {
+        try {
+            const data = await API.request("/api/sessions/" + sessionId + "/attendance");
+            render(data);
+        } catch (err) {
+            API.showMessage("pageError", err.message);
+            stopTimers();
+        }
+    }
+
+    function render(data) {
+        const s = data.session;
+        openedAt = new Date(s.openedAt);
+        document.getElementById("courseLabel").textContent = s.courseCode + " · شعبة " + s.sectionNo;
+        document.getElementById("courseTitle").textContent = s.courseTitle;
+        document.getElementById("sessionInfo").textContent =
+            "فُتحت في " + API.fmtDateTime(s.openedAt) + " · يُحسب الطالب متأخراً بعد " + s.lateAfterMin + " دقيقة";
+        document.getElementById("sessionCode").textContent = s.sessionCode;
+
+        const status = document.getElementById("sessionStatus");
+        status.className = "badge " + (s.status === "OPEN" ? "open" : "closed");
+        status.textContent = s.status === "OPEN" ? "مفتوحة" : "مغلقة";
+
+        const checked = data.present + data.late;
+        document.getElementById("checkedCount").textContent = checked + " / " + data.enrolled;
+        document.getElementById("nPresent").textContent = data.present;
+        document.getElementById("nLate").textContent = data.late;
+        document.getElementById("nAbsent").textContent = data.absent;
+
+        const body = document.getElementById("attBody");
+        body.replaceChildren(...data.students.map(st => el("tr", { "data-student": st.fullName },
+            el("td", {}, el("strong", {}, st.fullName)),
+            el("td", {}, st.universityId),
+            el("td", {}, API.badge(st.status || "WAITING")),
+            el("td", {}, st.checkedInAt ? API.fmtTime(st.checkedInAt) : "—"))));
+
+        if (s.status === "CLOSED") {
+            stopTimers();
+            document.getElementById("listTitle").textContent = "قائمة الحضور النهائية";
+            document.getElementById("timer").textContent = "أُغلقت عند " + API.fmtTime(s.closedAt);
+            document.getElementById("codeBox").style.background = "#5B6578";
+            document.querySelector("#codeBox .live-dot").style.display = "none";
+            document.getElementById("closeBtn").classList.add("hidden");
+            document.getElementById("backBtn").classList.remove("hidden");
+        }
+    }
+
+    function tick() {
+        if (!openedAt) return;
+        const sec = Math.max(0, Math.floor((Date.now() - openedAt.getTime()) / 1000));
+        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        const ss = String(sec % 60).padStart(2, "0");
+        document.getElementById("timer").textContent = "مفتوحة منذ " + mm + ":" + ss;
+    }
+
+    function stopTimers() {
+        clearInterval(refreshTimer);
+        clearInterval(clockTimer);
+    }
+
+    document.getElementById("closeBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("closeBtn");
+        btn.disabled = true;
+        btn.textContent = "جاري الإغلاق…";
+        try {
+            const data = await API.request("/api/sessions/" + sessionId + "/close", { method: "PATCH" });
+            render(data);
+            API.showMessage("pageError", "تم إغلاق الجلسة، وتم رصد الغياب للطلاب الذين لم يسجلوا حضورهم.", "success");
+        } catch (err) {
+            API.showMessage("pageError", err.message);
+            btn.disabled = false;
+            btn.textContent = "إغلاق الجلسة";
+        }
+    });
+
+    if (me) {
+        if (!sessionId) {
+            API.showMessage("pageError", "لم يتم تحديد جلسة.");
+        } else {
+            load();
+            refreshTimer = setInterval(load, 5000);
+            clockTimer = setInterval(tick, 1000);
+        }
+    }
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        document.getElementById("layout").style.gridTemplateColumns = "1fr";
+    }
+</script>
+</body>
+</html>
