@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>حضوري – شعبي الدراسية</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>شعبي الدراسية</h1>
+            <p>افتح جلسة حضور عند بداية المحاضرة.</p>
+        </div>
+    </div>
+    <div id="pageError" class="alert"></div>
+    <div id="sections" class="grid grid-2"></div>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    const me = API.guard("INSTRUCTOR", "/instructor/sections.html");
+    const { el } = API;
+
+    async function load() {
+        try {
+            const sections = await API.request("/api/instructor/sections");
+            const box = document.getElementById("sections");
+            box.replaceChildren();
+            if (sections.length === 0) {
+                box.appendChild(el("div", { class: "card empty" }, el("h3", {}, "لا توجد شعب مسندة إليك حالياً.")));
+            }
+            sections.forEach(s => box.appendChild(card(s)));
+        } catch (err) {
+            API.showMessage("pageError", err.message);
+        }
+    }
+
+    function card(s) {
+        const msg = el("div", { class: "alert", id: "msg-" + s.sectionId });
+        const footer = el("div", { class: "card-footer" });
+
+        if (s.openSessionId) {
+            footer.append(
+                el("span", { class: "badge open" }, el("span", { class: "live-dot" }), "جلسة جارية"),
+                el("a", { class: "btn", href: "/instructor/session.html?id=" + s.openSessionId }, "الانتقال إلى الجلسة المباشرة"));
+        } else {
+            const late = el("select", { id: "late-" + s.sectionId, style: "width:auto" },
+                [5, 10, 15, 20].map(m => el("option", { value: m, selected: m === 10 ? "selected" : null }, "التأخير بعد " + m + " دقيقة")));
+            const btn = el("button", { class: "btn", id: "open-" + s.sectionId, type: "button" }, "فتح جلسة");
+            btn.addEventListener("click", async () => {
+                btn.disabled = true;
+                try {
+                    const session = await API.request("/api/sections/" + s.sectionId + "/sessions",
+                        { method: "POST", body: { lateAfterMin: Number(late.value) } });
+                    window.location.href = "/instructor/session.html?id=" + session.sessionId;
+                } catch (err) {
+                    API.showMessage(msg, err.message);
+                    btn.disabled = false;
+                }
+            });
+            footer.append(late, btn);
+        }
+
+        return el("div", { class: "card" },
+            el("div", { class: "course-code" }, s.courseCode + " · شعبة " + s.sectionNo),
+            el("h2", {}, s.courseTitle),
+            el("p", { class: "sub" }, s.term),
+            el("div", { class: "meta" },
+                el("span", {}, el("strong", {}, s.enrolledStudents), " طالب مسجل"),
+                el("span", {}, el("strong", {}, s.closedSessions), " جلسة منعقدة")),
+            footer, msg);
+    }
+
+    if (me) load();
+</script>
+</body>
+</html>

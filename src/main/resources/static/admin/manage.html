@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>حضوري – الإدارة</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>الإدارة</h1>
+            <p>إضافة وتعديل وحذف المستخدمين والمقررات والشعب والتسجيلات.</p>
+        </div>
+    </div>
+
+    <div class="tabs" id="tabs">
+        <button type="button" data-tab="users" class="active">المستخدمون</button>
+        <button type="button" data-tab="courses">المقررات</button>
+        <button type="button" data-tab="sections">الشعب</button>
+        <button type="button" data-tab="enrollments">التسجيلات</button>
+    </div>
+
+    <section id="tab-users" class="tab">
+        <form class="card" id="userForm" novalidate>
+            <h3 id="userFormTitle">إضافة مستخدم</h3>
+            <div class="form-row">
+                <div><label for="uUniId">الرقم الجامعي</label><input id="uUniId" placeholder="446100013"></div>
+                <div><label for="uName">الاسم الكامل</label><input id="uName" placeholder="الاسم الكامل"></div>
+                <div><label for="uEmail">البريد الإلكتروني</label><input id="uEmail" type="email" placeholder="name@attendme.local"></div>
+                <div><label for="uPassword">كلمة المرور</label><input id="uPassword" type="password" placeholder="8–64 حرفاً"></div>
+                <div><label for="uRole">الدور</label>
+                    <select id="uRole">
+                        <option value="STUDENT">طالب</option>
+                        <option value="INSTRUCTOR">محاضر</option>
+                        <option value="ADMIN">مدير</option>
+                    </select></div>
+                <div style="display:flex;gap:8px">
+                    <button class="btn" type="submit" id="userSave">إضافة</button>
+                    <button class="btn secondary hidden" type="button" id="userCancel">إلغاء</button>
+                </div>
+            </div>
+            <div id="userMsg" class="alert"></div>
+        </form>
+        <div class="card mt table-wrap">
+            <table><thead><tr><th>المعرف</th><th>الرقم الجامعي</th><th>الاسم</th><th>البريد الإلكتروني</th><th>الدور</th><th></th></tr></thead>
+                <tbody id="userBody"></tbody></table>
+        </div>
+    </section>
+
+    <section id="tab-courses" class="tab hidden">
+        <form class="card" id="courseForm" novalidate>
+            <h3 id="courseFormTitle">إضافة مقرر</h3>
+            <div class="form-row">
+                <div><label for="cCode">الرمز</label><input id="cCode" placeholder="CS3809"></div>
+                <div style="grid-column: span 2"><label for="cTitle">اسم المقرر</label><input id="cTitle" placeholder="اسم المقرر"></div>
+                <div><label for="cLimit">حد الغياب %</label><input id="cLimit" type="number" min="1" max="100" value="25"></div>
+                <div style="display:flex;gap:8px">
+                    <button class="btn" type="submit" id="courseSave">إضافة</button>
+                    <button class="btn secondary hidden" type="button" id="courseCancel">إلغاء</button>
+                </div>
+            </div>
+            <div id="courseMsg" class="alert"></div>
+        </form>
+        <div class="card mt table-wrap">
+            <table><thead><tr><th>المعرف</th><th>الرمز</th><th>اسم المقرر</th><th>حد الغياب</th><th></th></tr></thead>
+                <tbody id="courseBody"></tbody></table>
+        </div>
+    </section>
+
+    <section id="tab-sections" class="tab hidden">
+        <form class="card" id="sectionForm" novalidate>
+            <h3 id="sectionFormTitle">إضافة شعبة</h3>
+            <div class="form-row">
+                <div><label for="sCourse">المقرر</label><select id="sCourse"></select></div>
+                <div><label for="sInstructor">المحاضر</label><select id="sInstructor"></select></div>
+                <div><label for="sNo">رقم الشعبة</label><input id="sNo" placeholder="1"></div>
+                <div><label for="sTerm">الفصل الدراسي</label><input id="sTerm" placeholder="الفصل الأول 2026" value="الفصل الأول 2026"></div>
+                <div style="display:flex;gap:8px">
+                    <button class="btn" type="submit" id="sectionSave">إضافة</button>
+                    <button class="btn secondary hidden" type="button" id="sectionCancel">إلغاء</button>
+                </div>
+            </div>
+            <div id="sectionMsg" class="alert"></div>
+        </form>
+        <div class="card mt table-wrap">
+            <table><thead><tr><th>المعرف</th><th>المقرر</th><th>الشعبة</th><th>المحاضر</th><th>الفصل الدراسي</th><th></th></tr></thead>
+                <tbody id="sectionBody"></tbody></table>
+        </div>
+    </section>
+
+    <section id="tab-enrollments" class="tab hidden">
+        <form class="card" id="enrollForm" novalidate>
+            <h3>تسجيل طالب في شعبة</h3>
+            <div class="form-row">
+                <div><label for="eStudent">الطالب</label><select id="eStudent"></select></div>
+                <div><label for="eSection">الشعبة</label><select id="eSection"></select></div>
+                <div><button class="btn" type="submit">تسجيل</button></div>
+            </div>
+            <div id="enrollMsg" class="alert"></div>
+        </form>
+        <div class="card mt table-wrap">
+            <table><thead><tr><th>المعرف</th><th>الطالب</th><th>الرقم الجامعي</th><th>الشعبة</th><th></th></tr></thead>
+                <tbody id="enrollBody"></tbody></table>
+        </div>
+    </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    const me = API.guard("ADMIN", "/admin/manage.html");
+    const { el } = API;
+    const $ = id => document.getElementById(id);
+    let users = [], courses = [], sections = [];
+    let editing = { user: null, course: null, section: null };
+
+    function errorText(err) {
+        return err.fields ? Object.values(err.fields).join(" ") : err.message;
+    }
+
+    function actionButtons(onEdit, onDelete) {
+        const cell = el("td", { class: "right", style: "white-space:nowrap" });
+        if (onEdit) {
+            const e = el("button", { class: "btn secondary small", type: "button" }, "تعديل");
+            e.addEventListener("click", onEdit);
+            cell.append(e, " ");
+        }
+        const d = el("button", { class: "btn danger small", type: "button" }, "حذف");
+        d.addEventListener("click", onDelete);
+        cell.append(d);
+        return cell;
+    }
+
+    async function remove(path, msgId, reload) {
+        if (!window.confirm("هل أنت متأكد من رغبتك في حذف هذا السجل؟")) return;
+        try {
+            await API.request(path, { method: "DELETE" });
+            API.showMessage(msgId, "تم الحذف بنجاح.", "success");
+            await reload();
+        } catch (err) {
+            API.showMessage(msgId, errorText(err));
+        }
+    }
+
+    async function loadUsers() {
+        users = await API.request("/api/admin/users");
+        $("userBody").replaceChildren(...users.map(u => el("tr", {},
+            el("td", {}, u.id), el("td", {}, u.universityId), el("td", {}, el("strong", {}, u.fullName)),
+            el("td", {}, u.email), el("td", {}, el("span", { class: "badge info" }, API.roleLabel(u.role))),
+            actionButtons(() => editUser(u), () => remove("/api/admin/users/" + u.id, "userMsg", loadAll)))));
+    }
+    function editUser(u) {
+        editing.user = u.id;
+        $("uUniId").value = u.universityId; $("uName").value = u.fullName; $("uEmail").value = u.email;
+        $("uPassword").value = ""; $("uPassword").placeholder = "اتركه فارغاً للإبقاء على الحالية"; $("uRole").value = u.role;
+        $("userFormTitle").textContent = "تعديل المستخدم #" + u.id; $("userSave").textContent = "حفظ";
+        $("userCancel").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function resetUserForm() {
+        editing.user = null; $("userForm").reset(); $("uPassword").placeholder = "8–64 حرفاً";
+        $("userFormTitle").textContent = "إضافة مستخدم"; $("userSave").textContent = "إضافة"; $("userCancel").classList.add("hidden");
+    }
+    $("userCancel").addEventListener("click", resetUserForm);
+    $("userForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const body = { universityId: $("uUniId").value.trim(), fullName: $("uName").value.trim(), email: $("uEmail").value.trim(),
+            password: $("uPassword").value || null, role: $("uRole").value };
+        try {
+            if (editing.user) await API.request("/api/admin/users/" + editing.user, { method: "PUT", body });
+            else await API.request("/api/admin/users", { method: "POST", body });
+            API.showMessage("userMsg", editing.user ? "تم تحديث المستخدم." : "تمت إضافة المستخدم.", "success");
+            resetUserForm();
+            await loadAll();
+        } catch (err) { API.showMessage("userMsg", errorText(err)); }
+    });
+
+    async function loadCourses() {
+        courses = await API.request("/api/admin/courses");
+        $("courseBody").replaceChildren(...courses.map(c => el("tr", {},
+            el("td", {}, c.id), el("td", {}, el("strong", {}, c.code)), el("td", {}, c.title), el("td", {}, c.absenceLimitPct + "%"),
+            actionButtons(() => editCourse(c), () => remove("/api/admin/courses/" + c.id, "courseMsg", loadAll)))));
+    }
+    function editCourse(c) {
+        editing.course = c.id;
+        $("cCode").value = c.code; $("cTitle").value = c.title; $("cLimit").value = c.absenceLimitPct;
+        $("courseFormTitle").textContent = "تعديل المقرر #" + c.id; $("courseSave").textContent = "حفظ";
+        $("courseCancel").classList.remove("hidden");
+    }
+    function resetCourseForm() {
+        editing.course = null; $("courseForm").reset();
+        $("courseFormTitle").textContent = "إضافة مقرر"; $("courseSave").textContent = "إضافة"; $("courseCancel").classList.add("hidden");
+    }
+    $("courseCancel").addEventListener("click", resetCourseForm);
+    $("courseForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const body = { code: $("cCode").value.trim(), title: $("cTitle").value.trim(), absenceLimitPct: Number($("cLimit").value) };
+        try {
+            if (editing.course) await API.request("/api/admin/courses/" + editing.course, { method: "PUT", body });
+            else await API.request("/api/admin/courses", { method: "POST", body });
+            API.showMessage("courseMsg", editing.course ? "تم تحديث المقرر." : "تمت إضافة المقرر.", "success");
+            resetCourseForm();
+            await loadAll();
+        } catch (err) { API.showMessage("courseMsg", errorText(err)); }
+    });
+
+    async function loadSections() {
+        sections = await API.request("/api/admin/sections");
+        $("sectionBody").replaceChildren(...sections.map(s => el("tr", {},
+            el("td", {}, s.id), el("td", {}, el("strong", {}, s.courseCode), " ", el("span", { class: "muted" }, s.courseTitle)),
+            el("td", {}, s.sectionNo), el("td", {}, s.instructorName), el("td", {}, s.term),
+            actionButtons(() => editSection(s), () => remove("/api/admin/sections/" + s.id, "sectionMsg", loadAll)))));
+    }
+    function editSection(s) {
+        editing.section = s.id;
+        $("sCourse").value = s.courseId; $("sInstructor").value = s.instructorId; $("sNo").value = s.sectionNo; $("sTerm").value = s.term;
+        $("sectionFormTitle").textContent = "تعديل الشعبة #" + s.id; $("sectionSave").textContent = "حفظ";
+        $("sectionCancel").classList.remove("hidden");
+    }
+    function resetSectionForm() {
+        editing.section = null; $("sNo").value = ""; $("sTerm").value = "الفصل الأول 2026";
+        $("sectionFormTitle").textContent = "إضافة شعبة"; $("sectionSave").textContent = "إضافة"; $("sectionCancel").classList.add("hidden");
+    }
+    $("sectionCancel").addEventListener("click", resetSectionForm);
+    $("sectionForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const body = { courseId: Number($("sCourse").value), instructorId: Number($("sInstructor").value),
+            sectionNo: $("sNo").value.trim(), term: $("sTerm").value.trim() };
+        try {
+            if (editing.section) await API.request("/api/admin/sections/" + editing.section, { method: "PUT", body });
+            else await API.request("/api/admin/sections", { method: "POST", body });
+            API.showMessage("sectionMsg", editing.section ? "تم تحديث الشعبة." : "تمت إضافة الشعبة.", "success");
+            resetSectionForm();
+            await loadAll();
+        } catch (err) { API.showMessage("sectionMsg", errorText(err)); }
+    });
+
+    async function loadEnrollments() {
+        const list = await API.request("/api/admin/enrollments");
+        $("enrollBody").replaceChildren(...list.map(e => el("tr", {},
+            el("td", {}, e.id), el("td", {}, el("strong", {}, e.studentName)), el("td", {}, e.universityId), el("td", {}, e.sectionLabel),
+            actionButtons(null, () => remove("/api/admin/enrollments/" + e.id, "enrollMsg", loadAll)))));
+    }
+    $("enrollForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+            await API.request("/api/admin/enrollments", { method: "POST",
+                body: { studentId: Number($("eStudent").value), sectionId: Number($("eSection").value) } });
+            API.showMessage("enrollMsg", "تم تسجيل الطالب.", "success");
+            await loadAll();
+        } catch (err) { API.showMessage("enrollMsg", errorText(err)); }
+    });
+
+    function fillSelects() {
+        const opts = (list, label) => list.map(x => el("option", { value: x.id }, label(x)));
+        const keep = id => $(id).value;
+        const sc = keep("sCourse"), si = keep("sInstructor"), es = keep("eStudent"), ese = keep("eSection");
+        $("sCourse").replaceChildren(...opts(courses, c => c.code + " – " + c.title));
+        $("sInstructor").replaceChildren(...opts(users.filter(u => u.role === "INSTRUCTOR"), u => u.fullName));
+        $("eStudent").replaceChildren(...opts(users.filter(u => u.role === "STUDENT"), u => u.fullName + " (" + u.universityId + ")"));
+        $("eSection").replaceChildren(...opts(sections, s => s.courseCode + " – شعبة " + s.sectionNo + " (" + s.instructorName + ")"));
+        if (sc) $("sCourse").value = sc; if (si) $("sInstructor").value = si;
+        if (es) $("eStudent").value = es; if (ese) $("eSection").value = ese;
+    }
+
+    async function loadAll() {
+        try {
+            await Promise.all([loadUsers(), loadCourses(), loadSections(), loadEnrollments()]);
+            fillSelects();
+        } catch (err) {
+            API.showMessage("userMsg", err.message);
+        }
+    }
+
+    document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b));
+        document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hidden", t.id !== "tab-" + b.dataset.tab));
+    }));
+
+    if (me) loadAll();
+</script>
+</body>
+</html>

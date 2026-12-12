@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>حضوري – تسجيل الحضور</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>تسجيل الحضور</h1>
+            <p>أدخل الرمز المكون من 6 أرقام الذي يعرضه المحاضر في القاعة.</p>
+        </div>
+        <button class="btn secondary" id="refreshBtn" type="button">↻ تحديث</button>
+    </div>
+    <div id="pageError" class="alert"></div>
+    <div id="sessions" class="grid grid-2"></div>
+</main>
+
+<script src="/js/api.js"></script>
+<script>
+    const me = API.guard("STUDENT", "/student/checkin.html");
+    const { el } = API;
+    const list = document.getElementById("sessions");
+    let hasSessions = false;
+
+    async function load() {
+        try {
+            const sessions = await API.request("/api/student/open-sessions");
+            hasSessions = sessions.length > 0;
+            list.replaceChildren();
+            if (!hasSessions) {
+                list.appendChild(el("div", { class: "card empty" },
+                    el("div", { class: "icon" }, "🕒"),
+                    el("h3", {}, "لا توجد جلسات مفتوحة حالياً"),
+                    el("p", { class: "muted" }, "عندما يفتح المحاضر جلسة حضور لإحدى شعبك، ستظهر هنا.")));
+                return;
+            }
+            sessions.forEach(s => list.appendChild(sessionCard(s)));
+        } catch (err) {
+            API.showMessage("pageError", err.message);
+        }
+    }
+
+    function sessionCard(s) {
+        const result = el("div", { id: "res-" + s.sessionId, class: "alert" });
+        const card = el("div", { class: "card" },
+            el("div", { class: "course-code" }, s.courseCode + " · شعبة " + s.sectionNo),
+            el("h2", {}, s.courseTitle),
+            el("p", { class: "sub" }, s.instructorName),
+            el("div", { class: "meta" },
+                el("span", {}, el("span", { class: "live-dot" }), "مفتوحة منذ ", el("strong", {}, API.fmtTime(s.openedAt))),
+                el("span", {}, "التأخير بعد ", el("strong", {}, s.lateAfterMin + " دقيقة"))));
+
+        if (s.myStatus) {
+            API.showMessage(result, "تم تسجيل حضورك مسبقاً بحالة " + API.statusLabel(s.myStatus) + " في هذه الجلسة.", "success");
+        }
+        const input = el("input", { id: "code-" + s.sessionId, inputmode: "numeric", maxlength: "6",
+            placeholder: "000000", autocomplete: "off", "aria-label": "رمز الجلسة" });
+        const btn = el("button", { id: "btn-" + s.sessionId, class: "btn big", type: "button" }, "تسجيل الحضور");
+
+        btn.addEventListener("click", async () => {
+            const code = input.value.trim();
+            if (!/^\d{6}$/.test(code)) {
+                API.showMessage(result, "يجب أن يتكون الرمز من 6 أرقام تماماً.");
+                return;
+            }
+            btn.disabled = true;
+            try {
+                const r = await API.request("/api/sessions/" + s.sessionId + "/check-in", { method: "POST", body: { code } });
+                API.showMessage(result, "✓ تم تسجيل حضورك بحالة " + API.statusLabel(r.status) + " عند الساعة " + API.fmtTime(r.checkedInAt) + ".",
+                    r.status === "LATE" ? "warn" : "success");
+            } catch (err) {
+                API.showMessage(result, err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+        input.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
+
+        card.append(el("div", { class: "checkin-form" }, input, btn), result);
+        return card;
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", load);
+    setInterval(() => { if (!hasSessions) load(); }, 10000);
+    if (me) load();
+</script>
+</body>
+</html>
