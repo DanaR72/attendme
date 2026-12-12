@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>حضوري – لوحة التحكم</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav id="nav"></nav>
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>لوحة التحكم</h1>
+            <p>نظرة عامة على الحضور في الكلية.</p>
+        </div>
+    </div>
+    <div id="pageError" class="alert"></div>
+
+    <div class="grid grid-4">
+        <div class="card stat"><div class="label">الطلاب</div><div class="value" id="sStudents">–</div><div class="hint">مسجلون</div></div>
+        <div class="card stat"><div class="label">المحاضرون</div><div class="value" id="sInstructors">–</div><div class="hint">يدرّسون هذا الفصل</div></div>
+        <div class="card stat"><div class="label">المقررات / الشعب</div><div class="value" id="sCourses">–</div><div class="hint">نشطة</div></div>
+        <div class="card stat"><div class="label">الجلسات (7 أيام)</div><div class="value" id="sSessions">–</div><div class="hint">جلسات حضور فُتحت</div></div>
+    </div>
+
+    <div class="card mt">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+            <div>
+                <h2>الحضور حسب الشعبة</h2>
+                <p class="sub">اضغط على «تصدير» لتحميل تقرير الشعبة بصيغة CSV.</p>
+            </div>
+            <div style="min-width:200px">
+                <label for="termFilter">الفصل الدراسي</label>
+                <select id="termFilter"><option value="">جميع الفصول</option></select>
+            </div>
+        </div>
+        <div class="table-wrap mt">
+            <table>
+                <thead>
+                <tr><th>المقرر</th><th>الشعبة</th><th>المحاضر</th><th>الطلاب</th><th>الجلسات</th>
+                    <th style="min-width:170px">معدل الحضور</th><th>المعرضون للحرمان</th><th></th></tr>
+                </thead>
+                <tbody id="reportBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mt">
+        <h2>الطلاب القريبون من حد الغياب</h2>
+        <p class="sub">الطلاب الذين بلغت نسبة غيابهم 80% أو أكثر من الحد المسموح به للمقرر.</p>
+        <div class="table-wrap mt">
+            <table>
+                <thead><tr><th>الطالب</th><th>الرقم الجامعي</th><th>المقرر</th><th>الغياب</th><th>نسبة الغياب</th></tr></thead>
+                <tbody id="riskBody"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/reports.js"></script>
+<script>
+    const me = API.guard("ADMIN", "/admin/dashboard.html");
+    const { el } = API;
+    let termsLoaded = false;
+
+    async function loadSummary() {
+        try {
+            const s = await API.request("/api/admin/summary");
+            document.getElementById("sStudents").textContent = s.students;
+            document.getElementById("sInstructors").textContent = s.instructors;
+            document.getElementById("sCourses").textContent = s.courses + " / " + s.sections;
+            document.getElementById("sSessions").textContent = s.sessionsThisWeek;
+        } catch (err) {
+            API.showMessage("pageError", err.message);
+        }
+    }
+
+    async function loadReports() {
+        const term = document.getElementById("termFilter").value;
+        try {
+            const reports = await API.request("/api/reports/sections" + (term ? "?term=" + encodeURIComponent(term) : ""));
+            if (!termsLoaded) {
+                const select = document.getElementById("termFilter");
+                [...new Set(reports.map(r => r.term))].forEach(t => select.appendChild(el("option", { value: t }, t)));
+                termsLoaded = true;
+            }
+            const body = document.getElementById("reportBody");
+            body.replaceChildren(...reports.map(r => {
+                const level = r.attendanceRate >= 85 ? "" : (r.attendanceRate >= 75 ? "warn" : "danger");
+                const btn = el("button", { class: "btn secondary small", type: "button" }, "⬇ تصدير");
+                btn.addEventListener("click", () => Reports.exportCsv(r.sectionId, r.courseCode + "_S" + r.sectionNo, "pageError"));
+                return el("tr", {},
+                    el("td", {}, el("strong", {}, r.courseCode), el("div", { class: "muted" }, r.courseTitle)),
+                    el("td", {}, r.sectionNo),
+                    el("td", {}, r.instructorName),
+                    el("td", {}, r.enrolledStudents),
+                    el("td", {}, r.closedSessions),
+                    el("td", {}, el("div", { style: "display:flex;align-items:center;gap:10px" },
+                        el("div", { class: "progress " + level, style: "flex:1" }, el("span", { style: "width:" + r.attendanceRate + "%" })),
+                        el("strong", {}, r.attendanceRate + "%"))),
+                    el("td", {}, r.studentsAtRisk.length > 0
+                        ? el("span", { class: "badge absent" }, r.studentsAtRisk.length + " طالب")
+                        : el("span", { class: "badge present" }, "لا يوجد")),
+                    el("td", { class: "right" }, btn));
+            }));
+
+            const risk = reports.flatMap(r => r.studentsAtRisk.map(s => ({ ...s, course: r.courseCode + " · شعبة " + r.sectionNo })));
+            const riskBody = document.getElementById("riskBody");
+            riskBody.replaceChildren(...(risk.length === 0
+                ? [el("tr", {}, el("td", { colspan: "5", class: "muted" }, "لا يوجد طلاب قريبون من حد الغياب."))]
+                : risk.map(s => el("tr", { class: "highlight" },
+                    el("td", {}, el("strong", {}, s.fullName)), el("td", {}, s.universityId), el("td", {}, s.course),
+                    el("td", {}, s.absent), el("td", {}, el("span", { class: "badge absent" }, s.absencePct + "%"))))));
+        } catch (err) {
+            API.showMessage("pageError", err.message);
+        }
+    }
+
+    document.getElementById("termFilter").addEventListener("change", loadReports);
+    if (me) { loadSummary(); loadReports(); }
+</script>
+</body>
+</html>
